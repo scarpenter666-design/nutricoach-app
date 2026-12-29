@@ -1,0 +1,39 @@
+name: NutriCoach Tests
+
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'js/**'
+      - 'css/**'
+      - 'tests/**'
+      - 'app.config.js'
+      - 'sw.js'
+      - 'tools/stamp.mjs'
+      - '.github/workflows/test-shopping-share.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Einkaufslisten-Logik testen
+        run: node --test tests/shopping-share.test.mjs
+      - name: Browser-Test vorbereiten
+        run: |
+          python3 -m venv "$RUNNER_TEMP/nutri-venv"
+          echo "$RUNNER_TEMP/nutri-venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/nutri-venv/bin/python" -m pip install playwright
+      - name: NutriCoach mit simulierten KI-Antworten testen
+        run: |
+          if command -v google-chrome >/dev/null 2>&1; then
+            export CHROME_PATH="$(command -v google-chrome)"
+          else
+            python -m playwright install --with-deps chromium
+            export CHROME_PATH="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          fi
+          python tests/nutricoach.py

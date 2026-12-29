@@ -190,6 +190,44 @@ async def main():
             await page.reload(); await page.wait_for_selector('[data-view="plan"]:not([hidden])')
             await page.click('[data-nav="shopping"]')
             check('Abgehakter Artikel bleibt nach Neuladen abgehakt', await page.locator('[data-item][aria-pressed="true"]').count() == 1)
+            # Einkaufsliste teilen: Browser-APIs simulieren, nur offene Artikel exportieren.
+            shopping_before_share = (await ls())['nutricoach.shopping']
+            await page.evaluate('''() => {
+                window.__sharePayloads = []; window.__clipboardText = null;
+                Object.defineProperty(navigator, 'canShare', {configurable: true, value: () => true});
+                Object.defineProperty(navigator, 'share', {configurable: true, value: async payload => window.__sharePayloads.push(payload)});
+                Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async text => {window.__clipboardText = text;}}});
+            }''')
+            await page.click('[data-action="share-shopping"]')
+            await wait_true(page, 'window.__sharePayloads.length === 1')
+            shared = await page.evaluate('window.__sharePayloads[0]')
+            expected_share = 'NutriCoach – offene Einkaufsliste\n\nGemüse & Obst\n- Paprika – 3'
+            check('Teilen: nur offene Artikel, Mengen, keine Rezeptkopien', shared == {'title': 'NutriCoach – Einkaufsliste', 'text': expected_share}, shared)
+            check('Teilen verändert die Einkaufsliste nicht', (await ls())['nutricoach.shopping'] == shopping_before_share)
+
+            # Abbruch: kein unerwartetes Kopieren, kein Dialog.
+            await page.evaluate("Object.defineProperty(navigator, 'share', {configurable: true, value: async () => {throw new DOMException('Abbruch', 'AbortError');}})")
+            await page.click('[data-action="share-shopping"]')
+            await asyncio.sleep(0.1)
+            check('Teilen abgebrochen: nichts kopiert', await page.evaluate('window.__clipboardText === null') and await page.is_hidden('#shareShoppingDialog'))
+
+            # Kein Share-Menü: Zwischenablage. Bei Verweigerung manuell kopieren.
+            await page.evaluate("Object.defineProperty(navigator, 'canShare', {configurable: true, value: () => false})")
+            await page.click('[data-action="share-shopping"]')
+            await wait_true(page, "window.__clipboardText !== null")
+            check('Teilen-Fallback: Zwischenablage', await page.evaluate('window.__clipboardText') == expected_share)
+            await page.evaluate("Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText: async () => {throw new Error('denied');}}})")
+            await page.click('[data-action="share-shopping"]')
+            await page.wait_for_selector('#shareShoppingDialog[open]')
+            check('Teilen-Fallback: manuell auswählbarer Text', await page.input_value('#shareShoppingText') == expected_share and await page.locator('#shareShoppingText').get_attribute('readonly') is not None)
+            await page.click('#shareShoppingDialog button[type="submit"]')
+            await page.locator('[data-item][aria-pressed="false"]').first.click()
+            await page.click('[data-action="share-shopping"]')
+            await wait_true(page, "document.body.innerText.includes('Keine offenen Artikel zum Teilen.')")
+            check('Alle abgehakt: kein Teilen-Menü', await page.evaluate('window.__sharePayloads.length === 1') and await page.is_hidden('#shareShoppingDialog'))
+            await page.locator('[data-item][aria-pressed="true"]').last.click()
+            # Browser-APIs wiederherstellen, damit Backup unverändert getestet wird.
+            await page.evaluate("delete navigator.share; delete navigator.canShare; delete navigator.clipboard")
             await page.click('[data-sub="shop:pantry"]'); await page.click('[data-action="pantry-add"]')
             await page.fill('#pantryName', 'Testmehl'); await page.click('#pantryForm button[type=submit]')
             check('Vorrat: Artikel von Hand hinzufügen', 'Testmehl' in await page.text_content('#pantryContent'))
