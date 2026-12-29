@@ -21,6 +21,7 @@ import { initUpdates, getVersion } from './core/update-banner.js';
 import { initInstall, isStandalone } from './core/install.js';
 import { toast } from './core/notice.js';
 import { createAI, AIError } from './core/ai.js';
+import { formatOpenShoppingList, shareShoppingText } from './shopping-share.mjs';
 
 const config = self.APP_CONFIG;
 const $ = id => document.getElementById(id);
@@ -727,6 +728,20 @@ function openRecipeRef(ref) {
 }
 
 // ── 8. Einkaufsliste ────────────────────────────────────────
+async function shareOpenShoppingList() {
+  const text = formatOpenShoppingList(state.shopping);
+  const result = await shareShoppingText(text);
+  if (result === 'empty') toast('Keine offenen Artikel zum Teilen.');
+  else if (result === 'copied') toast('Einkaufsliste kopiert. Du kannst sie jetzt in ChatGPT einfügen.');
+  else if (result === 'manual') {
+    const input = $('shareShoppingText');
+    input.value = text;
+    $('shareShoppingDialog').showModal();
+    input.focus();
+    input.select();
+  }
+}
+
 function renderShopping() {
   const box = $('shoppingContent');
   const shop = state.shopping || {};
@@ -1174,6 +1189,7 @@ async function runAction(name) {
     case 'pantry-add': $('pantryForm').hidden = false; $('pantryName').focus(); break;
     case 'pantry-cancel': $('pantryForm').hidden = true; $('pantryForm').reset(); break;
     case 'alerts-ok': await store.remove('price_alerts'); renderReceipts(); break;
+    case 'share-shopping': await shareOpenShoppingList(); break;
     case 'clear-checked': {
       const checked = state.shopping.checked || {};
       const ids = Object.keys(checked).filter(id => checked[id]);

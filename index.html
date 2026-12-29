@@ -221,6 +221,7 @@
       </div>
       <div data-subview="shop:list">
         <div class="row toolbar">
+          <button type="button" class="btn btn--small" data-action="share-shopping">Einkaufsliste teilen</button>
           <button type="button" class="btn btn--ghost btn--small" data-action="clear-checked">Abgehakte löschen</button>
           <button type="button" class="btn btn--danger btn--small" data-action="clear-shopping">Alle löschen</button>
         </div>
@@ -400,6 +401,17 @@
       <button type="button" class="btn btn--ghost" id="daysCancel">Abbrechen</button>
       <button type="submit" class="btn">Übernehmen</button>
     </div>
+  </form>
+</dialog>
+
+<!-- Einkaufsliste: manuell kopieren, wenn weder Teilen noch Zwischenablage verfügbar sind -->
+<dialog class="dialog" id="shareShoppingDialog" aria-labelledby="shareShoppingTitle">
+  <h2 id="shareShoppingTitle">Einkaufsliste kopieren</h2>
+  <p class="muted">Markiere oder kopiere den Text und füge ihn z. B. in ChatGPT ein.</p>
+  <label class="label" for="shareShoppingText">Offene Einkaufsartikel</label>
+  <textarea class="input" id="shareShoppingText" rows="8" readonly></textarea>
+  <form method="dialog" class="dialog__actions">
+    <button type="submit" class="btn">Schließen</button>
   </form>
 </dialog>
 

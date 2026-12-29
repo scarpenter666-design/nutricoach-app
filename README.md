@@ -8,6 +8,16 @@ Persönlicher KI-Ernährungsberater als installierbare Web-App (PWA). Neue Fassu
 - KI: Modus „personal“. Der Anthropic-API-Key liegt nur im Browser des Geräts und kommt nie ins Backup (`js/core/ai.js`)
 - Modell: in `app.config.js` unter `ai.model`
 
+## Einkaufsliste teilen
+
+Unter **Einkauf → Einkaufsliste teilen** werden nur die noch offenen Artikel aus
+der Kategorienliste mit ihren Mengen als Text ausgegeben. Abgehakte oder
+entfernte Artikel, Rezeptkopien, Profil, Vorrat und API-Key werden nicht
+exportiert. Auf unterstützten Geräten öffnet sich das eigene Teilen-Menü;
+andernfalls wird der Text in die Zwischenablage kopiert oder zum manuellen
+Kopieren angezeigt. Du kannst ihn anschließend selbst in ChatGPT einfügen
+und mit einer TickTick-Liste zusammenführen. Kein automatischer Versand.
+
 ## Umzug aus der alten App
 
 Alte Backup-Dateien (`nutricoach-backup-….json`, Keys `nc_…`) lassen sich direkt einspielen,
